@@ -1,0 +1,1 @@
+-- Add synthetic development fixtures here. Never copy production user data or credentials.

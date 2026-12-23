@@ -1,0 +1,21 @@
+{
+  "name": "socal",
+  "version": "1.0.0",
+  "description": "SoCal brings your group's Google Calendars into one unified view. Keep track of what your friends are up to, and easily manage who has access to your time.",
+  "private": true,
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/VeneratedApotheosis/SoCal.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/VeneratedApotheosis/SoCal/issues"
+  },
+  "homepage": "https://github.com/VeneratedApotheosis/SoCal#readme",
+  "devDependencies": {
+    "supabase": "3.8.0"
+  }
+}
