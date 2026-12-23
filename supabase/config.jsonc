@@ -484,6 +484,9 @@
     "share-calendar": { "verify_jwt": true },
     "unshare-calendar": { "verify_jwt": true },
     "unsubscribe-calendar": { "verify_jwt": true },
+    "places-autocomplete": { "verify_jwt": true },
+    "places-details": { "verify_jwt": true },
+    "delete-account": { "verify_jwt": true },
     "google": { "enabled": false, "verify_jwt": true }
   },
 

@@ -30,23 +30,32 @@ const req = async (url: string, method: string = 'GET', token?: string, body?: a
   }
 };
 
-const bReq = (path: string, method: string, t?: string, b?: any) =>
-  req(`${process.env.EXPO_PUBLIC_BACKEND_LINK!}/api${path}`, method, t, b);
-
 const gReq = (path: string, method: string, t: string, b?: any) => req(`https://www.googleapis.com/calendar/v3${path}`, method, t, b);
 
 // ─── Backend Fetches ───────────────────────────────────────────────────────────
 
-export const fetchPlacesAutocomplete = (t: string, input: string) =>
-  bReq(`/places/autocomplete?input=${encodeURIComponent(input)}`, 'GET', t);
-
-export const fetchPlacesDetails = (t: string, placeId: string) => bReq(`/places/details?placeId=${encodeURIComponent(placeId)}`, 'GET', t);
-
-export const deleteAccount = async (t: string, userId: string) => {
-  return bReq('/delete-account', 'delete', t, {
-    userId: userId,
+async function invokeBackend(name: string, token: string, method: 'POST' | 'DELETE', body?: Record<string, string>) {
+  const { data, error } = await supabase.functions.invoke(name, {
+    method,
+    headers: { Authorization: `Bearer ${token}` },
+    ...(body ? { body } : {}),
   });
-};
+  if (error) {
+    if (error.name === 'FunctionsHttpError' && error.context instanceof Response) {
+      const response = await error.context.json().catch(() => null);
+      if (typeof response?.error === 'string') throw new Error(response.error);
+    }
+    throw error;
+  }
+  return data;
+}
+
+export const fetchPlacesAutocomplete = (t: string, input: string) =>
+  invokeBackend('places-autocomplete', t, 'POST', { input });
+
+export const fetchPlacesDetails = (t: string, placeId: string) => invokeBackend('places-details', t, 'POST', { placeId });
+
+export const deleteAccount = (t: string) => invokeBackend('delete-account', t, 'DELETE');
 
 // ─── Google API Event, Calendar, Sharing Setting Fetches ───────────────────────────────────────────────────────────
 
@@ -83,14 +92,6 @@ export const fetchCalendarList = async (token: string) => {
 };
 
 export const getCalendarSharingSettings = (calId: string, t: string) => gReq(`/calendars/${calId}/acl`, 'GET', t);
-
-// ─── Backend API Color Palette & Groups Functions ─────────────────────────
-
-export const fetchColorGroups = (t: string) => {
-  return t;
-};
-
-export const deleteColorGroups = (t: string) => bReq('/delete-color-groups', 'DELETE', t);
 
 // ─── Google API Specific Event Fetches ───────────────────────────────────────────────────────────
 

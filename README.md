@@ -43,7 +43,7 @@ Calendar_App/
 - **Edge Functions:** Google token registration and exchange, sharing, unsharing and unsubscribing from calendars.
 - **Google Calendar API:** Calendar and event data are read and modified directly by the Expo client using Google access tokens.
 
-See the [Supabase development guide](supabase/README.md) for local setup, testing and deployment. Places autocomplete, Places details and account deletion are pending migration from the deprecated Express API.
+See the [Supabase development guide](supabase/README.md) for local setup, testing and deployment. Places autocomplete, Places details and account deletion also run through Supabase Edge Functions.
 
     
 <img align="right" width="300" src="/README_Imgs/edited/Mobile_Drawer_Edited.png" alt="Example Image">
@@ -63,7 +63,7 @@ A cross-platform native application built with TypeScript, Expo, and React Nativ
     - `useCalendarWrite.ts`: Manages mutations (create, edit, delete) and syncs changes to Google's servers.
     - `useTheme.ts` & `useColorCache.ts`: Direct dynamic style rendering.
   - `services/`: Low-level network utilities:
-    - `api.ts`: Combines internal backend client calls (`bReq`) and direct Google v3 API queries (`gReq`).
+    - `api.ts`: Combines Supabase Edge Function calls and direct Google Calendar v3 API queries (`gReq`).
     - `storage.ts`: Handles cross-platform encrypted key/value state persistence (native vs. web).
 
 ### 3. TODO:

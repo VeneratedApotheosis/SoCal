@@ -4,13 +4,14 @@ import { test } from 'node:test';
 
 const base = 'http://127.0.0.1:54321';
 const key = process.env.SOCAL_LOCAL_SUPABASE_KEY;
+const adminKey = process.env.SOCAL_LOCAL_SUPABASE_ADMIN_KEY;
 assert.ok(key, 'Set SOCAL_LOCAL_SUPABASE_KEY to the local publishable key.');
 
-async function request(path, { token, method = 'POST', body } = {}) {
+async function request(path, { token, method = 'POST', body, apiKey = key } = {}) {
   const response = await fetch(`${base}${path}`, {
     method,
     headers: {
-      apikey: key,
+      apikey: apiKey,
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
       'Content-Type': 'application/json',
     },
@@ -102,4 +103,66 @@ test('Edge Functions reject anonymous calls and invalid input before Google requ
     const invalid = await request(path, { token: session.access_token, body: {} });
     assert.equal(invalid.status, name === 'google-access-token' ? 404 : 400, name);
   }
+});
+
+test('Places functions require authentication and validate their request parameters', async () => {
+  const session = await signUp();
+  for (const name of ['places-autocomplete', 'places-details']) {
+    const path = `/functions/v1/${name}`;
+    checkStatus(await request(path, { body: {} }), 401);
+    checkStatus(await request(path, { token: session.access_token, body: {} }), 400);
+    checkStatus(await request(path, { token: session.access_token, method: 'GET' }), 405);
+  }
+});
+
+test('live Google Places autocomplete and details', { skip: process.env.SOCAL_TEST_LIVE_PLACES !== '1' }, async () => {
+  const session = await signUp();
+  const predictions = checkStatus(await request('/functions/v1/places-autocomplete', {
+    token: session.access_token, body: { input: 'UCLA Royce Hall Los Angeles' },
+  }), 200);
+  assert.ok(Array.isArray(predictions) && predictions.length > 0);
+  assert.equal(typeof predictions[0].place_id, 'string');
+  const details = checkStatus(await request('/functions/v1/places-details', {
+    token: session.access_token, body: { placeId: predictions[0].place_id },
+  }), 200);
+  assert.equal(typeof details.name, 'string');
+  assert.equal(typeof details.formatted_address, 'string');
+});
+
+test('account deletion is self-only and cascades to app data and all sessions', async () => {
+  assert.ok(adminKey, 'Set SOCAL_LOCAL_SUPABASE_ADMIN_KEY to the local secret key.');
+  const target = await signUp();
+  const other = await signUp();
+  const secondSession = await signIn(target.email);
+  const path = '/functions/v1/delete-account';
+  checkStatus(await request(path, { method: 'DELETE' }), 401);
+  checkStatus(await request(path, { method: 'DELETE', token: other.access_token, body: { userId: target.user.id } }), 400);
+  checkStatus(await request(path, { method: 'POST', token: target.access_token }), 405);
+
+  checkStatus(await request('/rest/v1/user_calendar_preferences', {
+    token: target.access_token,
+    body: { id: target.user.id, google_id: target.user.user_metadata.provider_id, groups: [] },
+  }), 201);
+  checkStatus(await request('/functions/v1/update-google-token', {
+    token: target.access_token, body: { refreshToken: 'synthetic-deletion-test' },
+  }), 200);
+
+  const tables = [['user_info', 'id'], ['user_calendar_preferences', 'id'], ['google_credentials', 'user_id']];
+  async function countRows(table, column) {
+    const rows = checkStatus(await request(`/rest/v1/${table}?select=${column}&${column}=eq.${target.user.id}`, {
+      method: 'GET', apiKey: adminKey,
+    }), 200);
+    return rows.length;
+  }
+  for (const [table, column] of tables) assert.equal(await countRows(table, column), 1, table);
+
+  checkStatus(await request(path, { method: 'DELETE', token: target.access_token }), 200);
+
+  for (const [table, column] of tables) assert.equal(await countRows(table, column), 0, table);
+  for (const session of [target, secondSession]) {
+    const rejected = await request('/auth/v1/token?grant_type=refresh_token', { body: { refresh_token: session.refresh_token } });
+    assert.ok(rejected.status >= 400 && rejected.status < 500);
+  }
+  const survivor = await refresh(other);
+  assert.equal(survivor.user.id, other.user.id);
 });

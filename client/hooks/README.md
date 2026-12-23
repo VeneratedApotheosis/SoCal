@@ -60,11 +60,10 @@ The hooks execute network requests through functions imported from `@/services/a
 | API Route / Action | HTTP Method | Service / API Function | Trigger Hook(s) | When & Why Triggered (Action Trigger) |
 | :--- | :--- | :--- | :--- | :--- |
 | `/api/token` | **POST** | `postUpdateToken` | `useAuth.ts` | Fired automatically when a user logs in (`SIGNED_IN` or `INITIAL_SESSION` event is fired by Supabase listener) and Google returns a fresh `provider_refresh_token`. Retries up to 5 times (2s delay) to allow DB row setup. |
-| `/api/delete-account` | **DELETE** | `deleteAccount` | `useAuth.ts` | Fired manually when user clicks "Delete Account" button and confirms. Unsubscribes auth listeners and clears all local storage. |
+| `/functions/v1/delete-account` | **DELETE** | `deleteAccount` | `useAuth.ts` | Deletes the authenticated Supabase user after confirmation, then signs out locally. |
 | `/api/family-profiles` | **GET** | `fetchFamilyProfiles` | `useProfiles.ts` | Fired on mount, and automatically whenever `validJwt` changes, or manually via `refetch()`. |
 | `/api/calendar-list` | **GET** | `fetchCalendarList` | `useCalendar.ts`<br>`useCalendarList.ts` | Fired on mount, when JWT session changes, or on manual refetch to obtain overall list of calendars that the active user can access. |
 | `/api/sharing-settings` | **GET** | `getCalendarSharingSettings` | `useCalendarList.ts` | Triggered side-by-side with calendar metadata fetch for all calendars where `accessRole === 'owner'`. Determines access permissions. |
-| `/api/color-groups` | **GET** | `fetchColorGroups` | `useColorGroups.ts` | Fired automatically on mount once JWT is verified. |
 | `/api/color-groups/palette` | **POST** | `saveColorPalette` | `useColorGroups.ts` | Fired automatically in a `useEffect` whenever `paletteData` state changes. |
 | `/api/color-groups/groups` | **POST** | `saveGroups` | `useColorGroups.ts` | Fired automatically in a `useEffect` whenever `groupsData` state changes. |
 | `/api/calendar/events` | **GET** | `fetchGivenCalendarRange` | `useCalendar.ts` | Triggered automatically on mount or timezone change, or manually inside paging workflows to pull standard event listings for a date boundaries block. |
@@ -74,8 +73,8 @@ The hooks execute network requests through functions imported from `@/services/a
 | `/api/calendar/event` | **DELETE** | `deleteEventToGoogleCalendar` | `useCalendarWrite.ts`<br>`useMutateEvent.ts` | Triggered manually when deleting event(s) in single/recurring instances. |
 | `/api/calendar/event/recurrence`| **PATCH** | `patchEventRecurrenceInGoogleCalendar`| `useCalendarWrite.ts`<br>`useMutateEvent.ts` | Triggered when altering a future sequence subset (e.g., "this and following events"). |
 | `/api/calendar/event/instances` | **GET** | `getEventInstancesFromGoogleCalendar` | `useMutateEvent.ts` | Triggered inside creation flow if a new event is saved with custom recurrences, to fetch Google's computed instances for the active viewport dates. |
-| `/api/places/autocomplete` | **GET** | `fetchPlacesAutocomplete` | `usePlacesAutocomplete.ts` | Triggered as user types inside location autocomplete inputs (whenever text length $\ge$ 3 characters). |
-| `/api/places/details` | **GET** | `fetchPlacesDetails` | `usePlacesAutocomplete.ts` | Triggered immediately when selecting an autocomplete search recommendation. |
+| `/functions/v1/places-autocomplete` | **POST** | `fetchPlacesAutocomplete` | `usePlacesAutocomplete.ts` | Triggered as user types inside location autocomplete inputs (whenever text length $\ge$ 3 characters). |
+| `/functions/v1/places-details` | **POST** | `fetchPlacesDetails` | `usePlacesAutocomplete.ts` | Triggered immediately when selecting an autocomplete search recommendation. |
 | `/api/calendar/share` | **POST** | `shareCalendar` | `useShareCalendar.ts` | Fired manually when user submits a sharing request with a partner's email address and select role. |
 | `/api/calendar/unshare` | **DELETE** | `unshareCalendar` | `useUnshareCalendar.ts`<br>`useUnsuscribeCalendar.ts` | Fired manually when user stops sharing a specific calendar. |
 | `/api/calendar/unsubscribe` | **DELETE** | `unsuscribeCalendar` | `useUnsuscribeCalendar.ts` | Fired manually to unsubscribe the current user from an external calendar. |
