@@ -27,26 +27,23 @@ SoCal brings your group's Google Calendars into one unified view. Keep track of 
 
 ## Architecture & Stack
 
-The repository is divided into two decoupled workspaces:
+The repository contains the Expo app and its Supabase backend:
 
 ```
 Calendar_App/
 ├── client/          # Expo / React Native Frontend
-└── server/          # Node.js / Express Backend
+├── supabase/        # Active backend configuration, SQL migrations and Edge Functions
+└── server/          # Deprecated Express backend
 ```
 
-### 1. Backend (`/server`)
-A modular Node.js API service managing authentication, credentials, and relationship storage.
-- **Framework:** Express.js
-- **Database:** PostgreSQL (hosted on Supabase)
-- **Key Files & Roles:**
-  - `app.js`: Houses the API endpoints. 
-    - Uses Supabase to validate JWTs (`authenticate` middleware) and securely manages Google OAuth token exchanges
-    - Google Calendar Integration: Provides generalized proxy methods (`googleFetch`) for interacting with the Google Calendar API. Handles permissions and active subscriptions (`/api/share-calendar`, `/api/unshare-calendar`, `/api/unsuscribe-calendar`).
-    - Google Places Proxy: Secures Google Maps API keys by proxying frontend location requests through the backend (`/api/places/autocomplete`, `/api/places/details`).
-    - User & Family Management: Endpoints to fetch family profiles and access tokens, update Google refresh tokens, and a secure account deletion flow that removes data from both the database and Supabase Auth (`supabaseAdmin`).
-  - `db.js`: Handles database connectivity and prepares the SQL schemas:
-    - `userInfo`: Stores registered users' basic profile metadata and secure Google refresh tokens.
+### 1. Backend (`/supabase`)
+
+- **Supabase Auth:** Google OAuth and independent user sessions.
+- **Postgres:** User profiles, calendar preferences and server-protected Google credentials, with row-level security.
+- **Edge Functions:** Google token registration and exchange, sharing, unsharing and unsubscribing from calendars.
+- **Google Calendar API:** Calendar and event data are read and modified directly by the Expo client using Google access tokens.
+
+See the [Supabase development guide](supabase/README.md) for local setup, testing and deployment. Places autocomplete, Places details and account deletion are pending migration from the deprecated Express API.
 
     
 <img align="right" width="300" src="/README_Imgs/edited/Mobile_Drawer_Edited.png" alt="Example Image">
