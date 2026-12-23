@@ -35,6 +35,7 @@ jobs:
       - name: Test local Auth, database policies and functions
         run: |
           export SOCAL_LOCAL_SUPABASE_KEY="$(npx supabase status --output-format json | jq -r .PUBLISHABLE_KEY)"
+          export SOCAL_LOCAL_SUPABASE_ADMIN_KEY="$(npx supabase status --output-format json | jq -r .SECRET_KEY)"
           node --test supabase/tests/local-auth.test.mjs
       - name: Test client startup and authentication
         working-directory: client

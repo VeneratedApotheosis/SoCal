@@ -14,7 +14,7 @@ npx supabase config validate
 
 Create a Google OAuth web application for local development in Google Cloud. Enable Google Calendar API, configure its consent screen and add the test Google accounts. Add `http://localhost:54321/auth/v1/callback` to its authorized redirect URIs. Use the same local OAuth client ID and secret for Supabase Auth and the Edge Functions.
 
-Copy `supabase/.env.example` to the ignored `supabase/.env` and fill in the local credentials. Also copy it to `supabase/functions/.env`, so the Edge Runtime can exchange Google refresh tokens. Keep the Google client secret out of the Expo environment.
+Copy `supabase/.env.example` to the ignored `supabase/.env` and fill in the local credentials. Also copy it to `supabase/functions/.env`, so the Edge Runtime can exchange Google refresh tokens. Set `GOOGLE_PLACES_API_KEY` in the function environment using a server key for an existing Google project with Places API (Legacy) enabled. Keep both server secrets out of the Expo environment.
 
 ```powershell
 npx supabase start
@@ -24,7 +24,9 @@ npx supabase functions serve
 
 The API is at `http://localhost:54321`, Studio at `http://localhost:54323`, and Edge Functions at `http://localhost:54321/functions/v1/<name>`. The local stack reloads function changes automatically.
 
-The five callable functions were downloaded from the hosted project. The deployed `google` slug only exports a helper and has no HTTP handler. Its code is shared through `_shared/google.ts`; it is disabled in local function configuration.
+The five existing callable functions were downloaded from the hosted project. `places-autocomplete`, `places-details`, and `delete-account` replace the remaining Express callers. The deployed `google` slug only exports a helper and has no HTTP handler. Its code is shared through `_shared/google.ts`; it is disabled in local function configuration.
+
+Deploy the three new functions to hosted Supabase before releasing a client that invokes them. Confirm `GOOGLE_PLACES_API_KEY` is configured remotely. Account deletion derives the identity from the verified caller JWT and deletes that Auth user, which cascades to active profile, preference and credential rows. Google Calendar itself is unaffected.
 
 Create `client/.env.local` with the local URL and the local publishable or anon key from `npx supabase status`:
 
@@ -64,8 +66,11 @@ Run the local Supabase integration tests from the repository root after starting
 ```powershell
 $localStatus = npx supabase status --output-format json | ConvertFrom-Json
 $env:SOCAL_LOCAL_SUPABASE_KEY = $localStatus.PUBLISHABLE_KEY
+$env:SOCAL_LOCAL_SUPABASE_ADMIN_KEY = $localStatus.SECRET_KEY
 node --test supabase/tests/local-auth.test.mjs
 ```
+
+To also make two real Google Places requests, configure `GOOGLE_PLACES_API_KEY` locally, set `$env:SOCAL_TEST_LIVE_PLACES = '1'`, and run the test command again. The default CI run uses mocked Places responses and does not need a Google API key. Account deletion tests use synthetic accounts only.
 
 The initial SQL migration is the schema-only snapshot from the hosted project, whose migration history was empty. A second migration contains the cross-schema Auth trigger. The production schema already contains these objects; record the baseline versions as applied only after reviewing parity and before attempting the first remote migration push. Never run `db reset --remote` on the production project.
 

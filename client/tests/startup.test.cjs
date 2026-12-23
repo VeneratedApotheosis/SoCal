@@ -4,7 +4,7 @@ const path = require('node:path');
 const { test } = require('node:test');
 const ts = require('typescript');
 
-function load(file, imports) {
+function load(file, imports, deno) {
   const source = readFileSync(path.join(__dirname, '..', file), 'utf8');
   const { outputText } = ts.transpileModule(source, {
     compilerOptions: {
@@ -14,10 +14,10 @@ function load(file, imports) {
     },
   });
   const exports = {};
-  new Function('require', 'exports', outputText)((name) => {
+  new Function('require', 'exports', 'Deno', outputText)((name) => {
     assert.ok(Object.hasOwn(imports, name), name);
     return imports[name];
-  }, exports);
+  }, exports, deno);
   return exports;
 }
 
@@ -82,6 +82,91 @@ test('logout terminates only the current Supabase session', async () => {
   });
   await auth.render().handleLogout();
   assert.deepEqual(calls, [{ scope: 'local' }]);
+});
+
+test('account deletion logs out only after the server confirms deletion', async () => {
+  const calls = [];
+  let fail = true;
+  const auth = hookHarness('hooks/useAuth.ts', 'useAuth', {
+    ...signedIn,
+    '@/lib/supabase': { supabase: { auth: {
+      getSession: async () => ({ data: { session: { ...session, access_token: 'jwt' } }, error: null }),
+      signOut: async (options) => { calls.push(['logout', options]); return { error: null }; },
+    } } },
+    '@/services/api': { deleteAccount: async (...args) => {
+      calls.push(['delete', ...args]);
+      return fail ? { error: 'Deletion failed' } : { message: 'Account deleted successfully' };
+    } },
+    '@/utility/constants': {},
+  });
+  await auth.render().handleDeleteAccount();
+  assert.equal(auth.render().error, 'Deletion failed');
+  assert.deepEqual(calls, [['delete', 'jwt']]);
+  fail = false;
+  await auth.render().handleDeleteAccount();
+  assert.deepEqual(calls, [['delete', 'jwt'], ['delete', 'jwt'], ['logout', { scope: 'local' }]]);
+  assert.equal(auth.render().error, null);
+});
+
+test('remaining backend API callers invoke authenticated Supabase functions', async () => {
+  const calls = [];
+  const api = load('services/api.ts', {
+    '@/lib/supabase': { supabase: { functions: { invoke: async (name, options) => {
+      calls.push({ name, ...options });
+      return { data: { ok: true }, error: null };
+    } } } },
+    '@/utility/eventUtils': {},
+    '@/utility/types': {},
+  });
+  await api.fetchPlacesAutocomplete('jwt', 'Los Angeles');
+  await api.fetchPlacesDetails('jwt', 'place-id');
+  await api.deleteAccount('jwt');
+  const headers = { Authorization: 'Bearer jwt' };
+  assert.deepEqual(calls, [
+    { name: 'places-autocomplete', method: 'POST', headers, body: { input: 'Los Angeles' } },
+    { name: 'places-details', method: 'POST', headers, body: { placeId: 'place-id' } },
+    { name: 'delete-account', method: 'DELETE', headers },
+  ]);
+});
+
+test('migrated API exposes the Edge Function error to the UI', async () => {
+  const api = load('services/api.ts', {
+    '@/lib/supabase': { supabase: { functions: { invoke: async () => ({
+      data: null,
+      error: { name: 'FunctionsHttpError', context: Response.json({ error: 'Places service unavailable' }, { status: 502 }) },
+    }) } } },
+    '@/utility/eventUtils': {},
+    '@/utility/types': {},
+  });
+  await assert.rejects(api.fetchPlacesAutocomplete('jwt', 'Los Angeles'), /Places service unavailable/);
+});
+
+test('Places proxy preserves prediction and details shapes and handles provider errors', async () => {
+  const { placesRequest } = load('../supabase/functions/_shared/places.ts', {
+    './authenticated.ts': { json: (data, status = 200) => Response.json(data, { status }) },
+  }, { env: { get: (name) => name === 'GOOGLE_PLACES_API_KEY' ? 'synthetic-key' : undefined } });
+  const prediction = { place_id: 'sample', description: 'Example Café', structured_formatting: { main_text: 'Example Café' } };
+  const detail = { name: 'Example Café', formatted_address: '123 Example St' };
+  const request = (body) => new Request('http://localhost', { method: 'POST', body: JSON.stringify(body) });
+  const autocomplete = await placesRequest(request({ input: 'Example & Café' }), 'input', async (url) => {
+    assert.equal(url.pathname, '/maps/api/place/autocomplete/json');
+    assert.equal(url.searchParams.get('input'), 'Example & Café');
+    assert.equal(url.searchParams.get('key'), 'synthetic-key');
+    return Response.json({ status: 'OK', predictions: [prediction] });
+  });
+  assert.deepEqual(await autocomplete.json(), [prediction]);
+  const details = await placesRequest(request({ placeId: 'sample' }), 'placeId', async (url) => {
+    assert.equal(url.pathname, '/maps/api/place/details/json');
+    assert.equal(url.searchParams.get('place_id'), 'sample');
+    assert.equal(url.searchParams.get('fields'), 'name,formatted_address');
+    return Response.json({ status: 'OK', result: detail });
+  });
+  assert.deepEqual(await details.json(), detail);
+  const empty = await placesRequest(request({ input: 'missing' }), 'input', async () => Response.json({ status: 'ZERO_RESULTS' }));
+  assert.deepEqual(await empty.json(), []);
+  const error = await placesRequest(request({ input: 'missing' }), 'input', async () => Response.json({ status: 'REQUEST_DENIED', error_message: 'private provider detail' }));
+  assert.equal(error.status, 502);
+  assert.deepEqual(await error.json(), { error: 'Places request failed: REQUEST_DENIED' });
 });
 
 test('startup waits for Supabase and account changes get a fresh provider tree', () => {

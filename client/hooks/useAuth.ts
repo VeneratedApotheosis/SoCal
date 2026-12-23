@@ -81,9 +81,7 @@ export const useAuth = () => {
       }
 
       const jwtToken = session.access_token;
-      const userId = session.user.id;
-
-      const response = await deleteAccount(jwtToken, userId);
+      const response = await deleteAccount(jwtToken);
       if (response?.error) {
         throw new Error(response.error);
       }
