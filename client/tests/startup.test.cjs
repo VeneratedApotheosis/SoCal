@@ -69,6 +69,21 @@ const settle = () => new Promise(setImmediate);
 const session = { user: { id: 'supabase-user', email: 'test@example.test', user_metadata: { name: 'Test User' } } };
 const signedIn = { '@/components/contexts/auth-context': { useAuthContext: () => ({ session, demo: false }) } };
 
+test('logout terminates only the current Supabase session', async () => {
+  const calls = [];
+  const auth = hookHarness('hooks/useAuth.ts', 'useAuth', {
+    ...signedIn,
+    '@/lib/supabase': { supabase: { auth: { signOut: async (options) => {
+      calls.push(options);
+      return { error: null };
+    } } } },
+    '@/services/api': {},
+    '@/utility/constants': {},
+  });
+  await auth.render().handleLogout();
+  assert.deepEqual(calls, [{ scope: 'local' }]);
+});
+
 test('startup waits for Supabase and account changes get a fresh provider tree', () => {
   let authChanged;
   const app = hookHarness('components/contexts/auth-context.tsx', 'AuthProvider', {
