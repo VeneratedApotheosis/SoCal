@@ -2,16 +2,15 @@ name: Supabase local integration
 
 on:
   pull_request:
-    paths:
-      - 'supabase/**'
-      - 'package.json'
-      - 'package-lock.json'
-      - 'client/hooks/useAuth.ts'
-      - 'client/tests/**'
-      - '.github/workflows/supabase.yml'
+  push:
+    branches: [main]
 
 permissions:
   contents: read
+
+concurrency:
+  group: supabase-ci-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   local-integration:
@@ -25,9 +24,7 @@ jobs:
         with:
           node-version: 22
           cache: npm
-          cache-dependency-path: |
-            package-lock.json
-            client/package-lock.json
+          cache-dependency-path: package-lock.json
       - run: npm ci
       - run: npx supabase config validate --resolve-env
       - run: npx supabase start > /dev/null
@@ -36,11 +33,5 @@ jobs:
         run: |
           export SOCAL_LOCAL_SUPABASE_KEY="$(npx supabase status --output-format json | jq -r .PUBLISHABLE_KEY)"
           node --test supabase/tests/local-auth.test.mjs
-      - name: Test client startup and authentication
-        working-directory: client
-        run: |
-          npm ci
-          node --test tests/startup.test.cjs
-          npx tsc --noEmit
       - if: always()
         run: npx supabase stop

@@ -148,7 +148,7 @@ export default function ShareModal({ isVisible, setVisible }: ShareModalProps) {
                   }
                 />
               </View>
-              <Text style={styles.subtitle}>Enter recipient's email:</Text>
+              <Text style={styles.subtitle}>Enter recipient&apos;s email:</Text>
             </View>
 
             {/* --- Share Button --- */}

@@ -5,7 +5,7 @@
   "scripts": {
     "start": "expo start",
     "reset-project": "node ./scripts/reset-project.js",
-    "lint": "expo lint",
+    "lint": "eslint app components hooks services utility lib homeScreen",
     "android": "expo start --android",
     "ios": "expo start --ios",
     "web": "expo start --web",

@@ -185,16 +185,17 @@ export default function MonthContainer({ calendarType, events }: { calendarType:
   }, [weekHeight]);
 
   //rmk: different from horizontal bc of some react compiler issue
+  const nativeScrollHandler = useAnimatedScrollHandler({
+    onScroll: (event) => {
+      scrollY.value = event.contentOffset.y;
+    },
+  });
   const scrollHandler =
     Platform.OS === 'web'
       ? (event: any) => {
           scrollY.value = event.nativeEvent.contentOffset.y;
         }
-      : useAnimatedScrollHandler({
-          onScroll: (event) => {
-            scrollY.value = event.contentOffset.y;
-          },
-        });
+      : nativeScrollHandler;
 
   // ─── Fetch Foward and Backward ───────────────────────────────────────────────────────────
 
