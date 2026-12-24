@@ -2,6 +2,8 @@
 
 SoCal brings your group's Google Calendars into one unified view. Keep track of what your friends are up to, and easily manage who has access to your time.
 
+See [Contributing](CONTRIBUTING.md) for commit conventions and pull request checks.
+
 ---
 <img align="right" width="450" src="/README_Imgs/edited/Web_3_Week_View_Edited.png" alt="Example Image">
 

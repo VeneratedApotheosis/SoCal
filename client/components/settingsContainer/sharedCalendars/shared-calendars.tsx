@@ -179,6 +179,7 @@ export default function SharedCalendars() {
                         <View style={styles.accordionContent}>
                           {cal.sharedIds.map((user, idx) => (
                             <SharedCalendarIndividual
+                              key={user.id}
                               calName={cal.name}
                               accessRole={user.accessRole}
                               calId={cal.id}
@@ -222,6 +223,7 @@ export default function SharedCalendars() {
                         <View style={styles.accordionContent}>
                           {user.calendars.map((cal, idx) => (
                             <SharedCalendarIndividual
+                              key={cal.calId}
                               calName={cal.calName}
                               accessRole={cal.accessRole}
                               calId={cal.calId}

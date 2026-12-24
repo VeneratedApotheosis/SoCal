@@ -51,13 +51,13 @@ export default function Hero() {
           </Pressable>
 
           <Text style={styles.heroTitle}>
-            Your group's{'\n'}
+            Your group&apos;s{'\n'}
             <Text style={styles.gradientText}>calendars,</Text>
             {'\n'}finally organized.
           </Text>
 
           <Text style={styles.heroDescription}>
-            SoCal brings your group's Google Calendars into one unified view. Keep track of what your friends are up to, and easily manage
+            SoCal brings your group&apos;s Google Calendars into one unified view. Keep track of what your friends are up to, and easily manage
             who has access to your time.
           </Text>
 

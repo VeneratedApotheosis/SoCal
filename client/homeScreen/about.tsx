@@ -17,8 +17,8 @@ export default function AboutSection() {
           <Text style={homeScreenStyles.blueEyebrow}>ABOUT</Text>
           <Text style={homeScreenStyles.sectionTitle}>Why we built SoCal.</Text>
           <Text style={homeScreenStyles.sectionDescription}>
-            We're a group of friends who got tired of the endless "are you free?" texts. We were all on Google Calendar, but there was no
-            easy way to see each other's schedules without awkward sharing and constant manual checking. So we built SoCal — the layer on
+            We&apos;re a group of friends who got tired of the endless &quot;are you free?&quot; texts. We were all on Google Calendar, but there was no
+            easy way to see each other&apos;s schedules without awkward sharing and constant manual checking. So we built SoCal — the layer on
             top of Google Calendar that groups actually need.
           </Text>
         </View>
