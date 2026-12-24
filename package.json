@@ -16,6 +16,7 @@
   },
   "homepage": "https://github.com/VeneratedApotheosis/SoCal#readme",
   "devDependencies": {
+    "jsonc-parser": "3.3.1",
     "supabase": "3.8.0"
   }
 }
