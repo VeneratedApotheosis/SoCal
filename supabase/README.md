@@ -43,7 +43,9 @@ Authenticate with `npx supabase login`, select the correct project with `npx sup
 
 Use `npx supabase migration list --remote` to inspect hosted migration history. Use a schema-only dump (`npx supabase db dump --remote --schema public --file <path>`) to inspect the baseline without exporting rows. Review custom auth triggers and policies separately. `db pull --remote` can update the hosted migration history; review the proposed baseline and its target first. Local `npx supabase db reset` rebuilds the local database from checked-in migrations and synthetic seeds.
 
-After review and verification, deploy a selected Edge Function with `npx supabase functions deploy <name> --remote=<project-ref>`. Keep the previous deployed source for rollback. Keep remote secrets managed by Supabase and use `npx supabase secrets list` to inspect names. Production database migrations and Auth configuration changes need their own review because they affect active users.
+The GitHub deployment workflow automatically deploys Edge Functions from `main` before publishing the Expo web client. It uses the pinned CLI and the repository Actions secret `SUPABASE_ACCESS_TOKEN`, which must be an access token authorized to deploy Edge Functions to the SoCal project. The first run initializes all enabled callable functions. Later runs compare with the last successful release, deploy only changed functions, and redeploy all callable functions when shared code or Supabase configuration changes. Failed or skipped intermediate releases are included in the next comparison. Removed local functions are left deployed until deliberately removed from Supabase.
+
+You can manually rerun the deployment from the Actions tab by selecting `Deploy Supabase and Expo Web` and running it on `main`. A manual run redeploys all enabled callable functions. For an individual emergency deployment, use `npx supabase functions deploy <name> --remote=<project-ref> --yes`. Keep remote secrets managed by Supabase and use `npx supabase secrets list` to inspect names. Database migrations and Auth configuration changes are deployed separately.
 
 ## Authentication and verification
 

@@ -9,6 +9,8 @@ on:
       - 'client/hooks/useAuth.ts'
       - 'client/tests/**'
       - '.github/workflows/supabase.yml'
+      - '.github/workflows/deploy.yml'
+      - 'scripts/changed-edge-functions*'
 
 permissions:
   contents: read
@@ -29,6 +31,7 @@ jobs:
             package-lock.json
             client/package-lock.json
       - run: npm ci
+      - run: node --test scripts/changed-edge-functions.test.cjs
       - run: npx supabase config validate --resolve-env
       - run: npx supabase start > /dev/null
       - run: npx supabase db reset
